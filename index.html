@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumina — Liquid Glass School Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.88);
+      --glass-shadow: 0 20px 50px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --glass-blur: 28px;
+      --subcard-bg: rgba(255, 255, 255, 0.58);
+      --subcard-border: rgba(255, 255, 255, 0.78);
+      --subcard-blur: 16px;
+    }
+
+    html.dark {
+      --glass-bg: rgba(15, 23, 42, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --subcard-bg: rgba(30, 41, 59, 0.56);
+      --subcard-border: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Tuned frosted glass over custom wallpaper */
+    html[data-wallpaper="custom"] {
+      --glass-bg: rgba(255, 255, 255, 0.24);
+      --glass-border: rgba(255, 255, 255, 0.40);
+      --glass-blur: 6px;
+      --subcard-bg: rgba(255, 255, 255, 0.20);
+      --subcard-border: rgba(255, 255, 255, 0.35);
+      --subcard-blur: 5px;
+    }
+
+    html.dark[data-wallpaper="custom"] {
+      --glass-bg: rgba(15, 23, 42, 0.27);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-blur: 6px;
+      --subcard-bg: rgba(15, 23, 42, 0.22);
+      --subcard-border: rgba(255, 255, 255, 0.10);
+      --subcard-blur: 5px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: #ffffff;
+      color: #0f172a;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    html.dark body {
+      background-color: #050914;
+      color: #f8fafc;
+    }
+
+    /* Main Liquid Glass Surface */
+    .liquid-glass {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      transform: translateZ(0);
+      backface-visibility: hidden;
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.32s ease,
+                  background-color 0.25s ease,
+                  border-color 0.25s ease;
+    }
+
+    .liquid-glass.hover-jump:hover {
+      transform: translateY(-4px) scale(1.005);
+      box-shadow: 0 26px 60px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    }
+
+    html.dark .liquid-glass.hover-jump:hover {
+      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    /* Subtle Cursor Specular Glint */
+    .liquid-glass::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(
+        220px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(255, 255, 255, 0.14),
+        transparent 75%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    html.dark .liquid-glass::before {
+      background: radial-gradient(
+        220px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(255, 255, 255, 0.08),
+        transparent 75%
+      );
+    }
+
+    .liquid-glass:hover::before {
+      opacity: 1;
+    }
+
+    /* Inner Subcard */
+    .liquid-subcard {
+      background: var(--subcard-bg);
+      backdrop-filter: blur(var(--subcard-blur)) saturate(155%);
+      -webkit-backdrop-filter: blur(var(--subcard-blur)) saturate(155%);
+      border: 1px solid var(--subcard-border);
+      transform: translateZ(0);
+      backface-visibility: hidden;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.28s ease,
+                  background-color 0.25s ease;
+    }
+
+    .liquid-subcard:hover {
+      transform: translateY(-3.5px) scale(1.008);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    html.dark .liquid-subcard:hover {
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Lively Spring Hover Jump on All Cards, Pills & Interactive Controls */
+    .hover-jump {
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.28s ease,
+                  background-color 0.22s ease;
+    }
+
+    .hover-jump:hover {
+      transform: translateY(-4.5px) scale(1.01);
+    }
+
+    .hover-jump:active {
+      transform: translateY(-1px) scale(0.99);
+    }
+
+    button, .pill-jump, input, select, textarea {
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.24s ease,
+                  background-color 0.2s ease,
+                  color 0.2s ease;
+    }
+
+    button:hover:not(:disabled), .pill-jump:hover, input:hover, select:hover, textarea:hover {
+      transform: translateY(-2.5px);
+    }
+
+    button:active:not(:disabled), .pill-jump:active {
+      transform: translateY(0px) scale(0.97);
+    }
+
+    /* Directional Section Transitions (pure transform keeps backdrop-filter active) */
+    .section-view {
+      display: none;
+    }
+
+    .section-view.active {
+      display: block;
+      animation: sectionSpringIn 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .section-view.slide-from-right {
+      animation: sectionSlideRight 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .section-view.slide-from-left {
+      animation: sectionSlideLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes sectionSpringIn {
+      0% { transform: translateY(12px) scale(0.99); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    @keyframes sectionSlideRight {
+      0% { transform: translateX(20px) scale(0.992); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    @keyframes sectionSlideLeft {
+      0% { transform: translateX(-20px) scale(0.992); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    /* Cascading Child Entrance */
+    .cascade-item {
+      animation: cascadeRise 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cascadeRise {
+      0% { transform: translateY(10px); }
+      100% { transform: translateY(0); }
+    }
+
+    /* Gliding Nav Pill */
+    #nav-pill-indicator {
+      transition: transform 0.38s cubic-bezier(0.34, 1.45, 0.64, 1),
+                  width 0.38s cubic-bezier(0.34, 1.45, 0.64, 1);
+    }
+
+    /* Animated Priority Pill Selector */
+    .prio-pill-glider {
+      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  width 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background-color 0.25s ease;
+    }
+
+    /* Ambient Orbs for Built-In Presets */
+    .orb-float {
+      animation: orbDrift 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes orbDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, -25px) scale(1.08); }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-500/20 selection:text-blue-600 dark:selection:text-blue-300">
+
+  <!-- =====================================================================
+       WALLPAPER & AMBIENT LAYERS
+  ====================================================================== -->
+  <div id="wallpaper-root" class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <!-- Custom Pasted / Uploaded Photo Layer -->
+    <div id="custom-bg-layer" class="opacity-0 pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-200"></div>
+    <!-- Dimming Overlay for Custom Photo -->
+    <div id="custom-bg-dimmer" class="absolute inset-0 bg-slate-950/5 transition-opacity duration-200"></div>
+
+    <!-- Abyssal Blue Preset -->
+    <div id="aurora-sapphire" class="hidden absolute inset-0 bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950">
+      <div class="orb-float absolute -top-24 -left-24 w-[34rem] h-[34rem] rounded-full bg-blue-500/25 blur-3xl"></div>
+      <div class="orb-float absolute bottom-0 right-0 w-[32rem] h-[32rem] rounded-full bg-cyan-400/20 blur-3xl" style="animation-delay: -6s;"></div>
+    </div>
+
+    <!-- Aurora Prism Preset -->
+    <div id="aurora-prism" class="hidden absolute inset-0 bg-gradient-to-br from-indigo-100 via-sky-50 to-rose-100 dark:from-slate-950 dark:via-indigo-950 dark:to-purple-950">
+      <div class="orb-float absolute top-10 left-1/4 w-[30rem] h-[30rem] rounded-full bg-fuchsia-400/25 blur-3xl"></div>
+      <div class="orb-float absolute bottom-10 right-1/4 w-[32rem] h-[32rem] rounded-full bg-sky-400/25 blur-3xl" style="animation-delay: -8s;"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOP NAVIGATION HEADER
+  ====================================================================== -->
+  <header class="sticky top-0 z-40 pt-3 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-[1520px] mx-auto liquid-glass rounded-3xl px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-cyan-400 flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-blue-500/25">
+          L
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">Lumina</h1>
+            <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-500/15 text-blue-600 dark:text-blue-300">OS</span>
+          </div>
+          <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">Liquid Glass Student Workspace</p>
+        </div>
+      </div>
+
+      <!-- Desktop Gliding Pill Navigation -->
+      <nav id="desktop-nav" class="hidden lg:flex items-center relative bg-slate-900/5 dark:bg-white/5 p-1.5 rounded-2xl border border-white/40 dark:border-white/10">
+        <div id="nav-pill-indicator" class="absolute top-1.5 left-1.5 h-[calc(100%-12px)] rounded-xl bg-white dark:bg-slate-800 shadow-sm pointer-events-none"></div>
+        <button data-section="overview" onclick="switchSection('overview')" class="nav-tab relative z-10 px-4 py-2 rounded-xl text-sm font-semibold text-slate-900 dark:text-white">Overview</button>
+        <button data-section="assignments" onclick="switchSection('assignments')" class="nav-tab relative z-10 px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300">Assignments & Notes</button>
+        <button data-section="schedule" onclick="switchSection('schedule')" class="nav-tab relative z-10 px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300">Schedule & Focus</button>
+        <button data-section="courses" onclick="switchSection('courses')" class="nav-tab relative z-10 px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300">Courses & GPA</button>
+        <button data-section="campus" onclick="switchSection('campus')" class="nav-tab relative z-10 px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300">Infinite Campus</button>
+      </nav>
+
+      <!-- Utility Controls -->
+      <div class="flex items-center gap-2">
+        <button onclick="openWallpaperModal()" class="px-3.5 py-2 rounded-2xl liquid-subcard text-xs sm:text-sm font-semibold flex items-center gap-2 hover:shadow-md" title="Customize or Paste Wallpaper (Ctrl+V)">
+          <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span class="hidden sm:inline">Wallpaper</span>
+        </button>
+
+        <button onclick="toggleGlassTheme()" class="p-2.5 rounded-2xl liquid-subcard hover:shadow-md" aria-label="Toggle Light/Dark Mode">
+          <svg id="icon-moon" class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          <svg id="icon-sun" class="w-4 h-4 text-amber-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        </button>
+
+        <button onclick="openTaskModal()" class="px-4 py-2 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-blue-600/25">
+          + New Task
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Bar -->
+    <div class="lg:hidden max-w-[1520px] mx-auto mt-2 liquid-glass rounded-2xl p-1.5 flex items-center justify-between gap-1 overflow-x-auto">
+      <button data-mobile-section="overview" onclick="switchSection('overview')" class="mobile-tab flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 shadow-sm whitespace-nowrap">Overview</button>
+      <button data-mobile-section="assignments" onclick="switchSection('assignments')" class="mobile-tab flex-1 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">Tasks & Notes</button>
+      <button data-mobile-section="schedule" onclick="switchSection('schedule')" class="mobile-tab flex-1 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">Schedule</button>
+      <button data-mobile-section="courses" onclick="switchSection('courses')" class="mobile-tab flex-1 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">Courses & GPA</button>
+      <button data-mobile-section="campus" onclick="switchSection('campus')" class="mobile-tab flex-1 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">IC Import</button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN WORKSPACE CONTAINER
+  ====================================================================== -->
+  <main class="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================
+         1. OVERVIEW SECTION
+    ==================================================================== -->
+    <section id="section-overview" class="section-view active space-y-6">
+      <!-- Hero Welcome Banner -->
+      <div class="liquid-glass hover-jump rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 cascade-item">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-600 dark:text-blue-300">
+              <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+              <span id="live-date-label">Academic Command Center</span>
+            </span>
+            <span id="live-clock-badge" class="px-3 py-1 rounded-full text-xs font-bold liquid-subcard tabular-nums">12:00 PM</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight">
+              Welcome back, <span id="student-name-display" onclick="editStudentName()" title="Click to customize your name" class="underline decoration-blue-500/40 decoration-2 underline-offset-4 cursor-pointer hover:text-blue-600 dark:hover:text-blue-400">Student</span>
+            </h2>
+          </div>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+            Copy any screenshot or photo and press <kbd class="px-2 py-0.5 rounded-lg bg-slate-900/10 dark:bg-white/10 font-mono text-xs">Ctrl+V</kbd> anywhere to set a private device wallpaper.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="openTaskModal()" class="px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-lg shadow-blue-600/25">
+            + Add Assignment
+          </button>
+          <button onclick="switchSection('assignments'); addNoteBlock();" class="px-5 py-3 rounded-2xl liquid-subcard text-sm font-semibold">
+            + Quick HW Note
+          </button>
+          <button onclick="switchSection('schedule')" class="px-5 py-3 rounded-2xl liquid-subcard text-sm font-semibold">
+            Focus Timer
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Interactive KPI Bento Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <div onclick="switchSection('assignments')" class="liquid-glass hover-jump cursor-pointer rounded-3xl p-6 cascade-item">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending Tasks</p>
+            <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center text-sm font-bold">✓</span>
+          </div>
+          <div class="flex items-end justify-between mt-4">
+            <span id="kpi-pending" class="text-4xl font-extrabold">0</span>
+            <span id="kpi-completed-sub" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300">0 Completed</span>
+          </div>
+        </div>
+
+        <div onclick="switchSection('courses')" class="liquid-glass hover-jump cursor-pointer rounded-3xl p-6 cascade-item">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Weighted GPA</p>
+            <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-sm font-bold">★</span>
+          </div>
+          <div class="flex items-end justify-between mt-4">
+            <span id="kpi-gpa" class="text-4xl font-extrabold">—</span>
+            <span id="kpi-avg-grade" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">0 Courses</span>
+          </div>
+        </div>
+
+        <div onclick="switchSection('schedule')" class="liquid-glass hover-jump cursor-pointer rounded-3xl p-6 cascade-item">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Today's Classes</p>
+            <span class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-300 flex items-center justify-center text-sm font-bold">◷</span>
+          </div>
+          <div class="flex items-end justify-between mt-4">
+            <span id="kpi-classes" class="text-4xl font-extrabold">0</span>
+            <span id="kpi-day-badge" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-300">Today</span>
+          </div>
+        </div>
+
+        <div onclick="switchSection('schedule')" class="liquid-glass hover-jump cursor-pointer rounded-3xl p-6 cascade-item">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Focus Logged</p>
+            <span class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-300 flex items-center justify-center text-sm font-bold">⚡</span>
+          </div>
+          <div class="flex items-end justify-between mt-4">
+            <span id="kpi-focus-mins" class="text-4xl font-extrabold">0m</span>
+            <span id="kpi-focus-sessions" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-300">0 Sprints</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Column Command Bento Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Priority Homework (5 Cols) -->
+        <div class="lg:col-span-5 liquid-glass hover-jump rounded-3xl p-6 sm:p-7 min-h-[320px] flex flex-col justify-between cascade-item">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-extrabold">Priority Assignments</h3>
+              <button onclick="switchSection('assignments')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Manage All →</button>
+            </div>
+            <div id="overview-tasks-preview" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Today's Timeline (4 Cols) -->
+        <div class="lg:col-span-4 liquid-glass hover-jump rounded-3xl p-6 sm:p-7 min-h-[320px] flex flex-col justify-between cascade-item">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-extrabold">Class Timeline</h3>
+              <button onclick="switchSection('schedule')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Edit Schedule →</button>
+            </div>
+            <div id="overview-schedule-preview" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Pinned Study & HW Notes (3 Cols) -->
+        <div class="lg:col-span-3 liquid-glass hover-jump rounded-3xl p-6 sm:p-7 min-h-[320px] flex flex-col justify-between cascade-item">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-extrabold">Pinned Notes</h3>
+              <button onclick="switchSection('assignments')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Open Board →</button>
+            </div>
+            <div id="overview-notes-preview" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         2. ASSIGNMENTS & NOTES SECTION
+    ==================================================================== -->
+    <section id="section-assignments" class="section-view space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- Homework Tracker (7 Cols) -->
+        <div class="xl:col-span-7 liquid-glass rounded-3xl p-6 sm:p-8 flex flex-col cascade-item">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Assignments & Homework</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Track due dates, priorities, and courses in one clean list.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="setTaskFilter('all')" id="filter-all" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white">All</button>
+              <button onclick="setTaskFilter('pending')" id="filter-pending" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold liquid-subcard">To Do</button>
+              <button onclick="setTaskFilter('completed')" id="filter-completed" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold liquid-subcard">Done</button>
+              <button onclick="clearCompletedTasks()" class="px-3 py-1.5 rounded-xl text-xs font-semibold liquid-subcard text-rose-600 dark:text-rose-400" title="Remove all completed tasks">Clear Done</button>
+            </div>
+          </div>
+
+          <!-- Spacious Inline Task Creator -->
+          <form id="quick-task-form" class="liquid-subcard rounded-3xl p-5 sm:p-6 mb-6 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+              <input id="quick-task-title" type="text" required autocomplete="off" placeholder="What do you need to get done? (e.g. Chapter 5 Worksheet)..." class="sm:col-span-7 px-4 py-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/65 text-base font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <input id="quick-task-subject" type="text" autocomplete="off" placeholder="Course name..." class="sm:col-span-5 px-4 py-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/65 text-base font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+              <input id="quick-task-due" type="text" autocomplete="off" placeholder="Due date (e.g. Tomorrow, Fri)" class="sm:col-span-4 px-4 py-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/65 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <div id="quick-prio-group" class="sm:col-span-5 relative flex items-center p-1.5 rounded-2xl bg-white/65 dark:bg-slate-900/65 border border-white/50 dark:border-white/10">
+                <div id="quick-prio-glider" class="prio-pill-glider absolute top-1.5 left-1.5 h-[calc(100%-12px)] rounded-xl bg-orange-500 shadow-md pointer-events-none"></div>
+                <button type="button" data-prio="Low" onclick="selectTaskPriority('quick', 'Low')" class="quick-prio-btn relative z-10 flex-1 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300">Low</button>
+                <button type="button" data-prio="Medium" onclick="selectTaskPriority('quick', 'Medium')" class="quick-prio-btn relative z-10 flex-1 py-2 rounded-xl text-xs font-bold text-white">Medium</button>
+                <button type="button" data-prio="High" onclick="selectTaskPriority('quick', 'High')" class="quick-prio-btn relative z-10 flex-1 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300">High</button>
+              </div>
+              <input type="hidden" id="quick-task-priority" value="Medium" />
+              <button type="submit" class="sm:col-span-3 px-5 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/25">
+                + Add Task
+              </button>
+            </div>
+          </form>
+
+          <div id="assignments-list" class="space-y-3 min-h-[340px]"></div>
+        </div>
+
+        <!-- Rich Notes & HW Blocks Scratchpad (5 Cols) -->
+        <div class="xl:col-span-5 liquid-glass rounded-3xl p-6 sm:p-8 flex flex-col cascade-item">
+          <div class="flex items-center justify-between gap-3 mb-6">
+            <div>
+              <h2 class="text-2xl font-extrabold tracking-tight">HW & Study Note Blocks</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Color-coded sticky note cards saved locally on this device.</p>
+            </div>
+            <button onclick="addNoteBlock()" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-md shrink-0">
+              + New Note
+            </button>
+          </div>
+
+          <div id="notes-board" class="grid grid-cols-1 gap-4 min-h-[340px] content-start"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         3. SCHEDULE & FOCUS TIMER SECTION
+    ==================================================================== -->
+    <section id="section-schedule" class="section-view space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+        <!-- Daily Class Schedule (7 Cols) -->
+        <div class="xl:col-span-7 liquid-glass rounded-3xl p-6 sm:p-8 min-h-[640px] flex flex-col cascade-item">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Weekly Class Schedule</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Build your period blocks, times, rooms, and teachers for each day.</p>
+            </div>
+            <button onclick="toggleAddClassForm()" class="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold shadow-md">
+              + Add Period
+            </button>
+          </div>
+
+          <!-- Day Selector Tabs -->
+          <div class="grid grid-cols-5 gap-2 mb-6">
+            <button onclick="selectScheduleDay('Mon')" data-day="Mon" class="day-tab py-2.5 rounded-2xl text-sm font-bold bg-blue-600 text-white">Mon</button>
+            <button onclick="selectScheduleDay('Tue')" data-day="Tue" class="day-tab py-2.5 rounded-2xl text-sm font-semibold liquid-subcard">Tue</button>
+            <button onclick="selectScheduleDay('Wed')" data-day="Wed" class="day-tab py-2.5 rounded-2xl text-sm font-semibold liquid-subcard">Wed</button>
+            <button onclick="selectScheduleDay('Thu')" data-day="Thu" class="day-tab py-2.5 rounded-2xl text-sm font-semibold liquid-subcard">Thu</button>
+            <button onclick="selectScheduleDay('Fri')" data-day="Fri" class="day-tab py-2.5 rounded-2xl text-sm font-semibold liquid-subcard">Fri</button>
+          </div>
+
+          <!-- Add Class Form -->
+          <form id="add-class-form" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-3 mb-6 p-4 rounded-2xl liquid-subcard">
+            <input id="new-class-period" type="text" autocomplete="off" placeholder="Period (e.g. P1)" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-white/75 dark:bg-slate-900/60 text-sm focus:outline-none" />
+            <input id="new-class-time" type="text" required autocomplete="off" placeholder="Time (e.g. 8:15 AM)" class="sm:col-span-3 px-3 py-2.5 rounded-xl bg-white/75 dark:bg-slate-900/60 text-sm focus:outline-none" />
+            <input id="new-class-subject" type="text" required autocomplete="off" placeholder="Type course name..." class="sm:col-span-4 px-3 py-2.5 rounded-xl bg-white/75 dark:bg-slate-900/60 text-sm focus:outline-none" />
+            <input id="new-class-note" type="text" autocomplete="off" placeholder="Room / Teacher" class="sm:col-span-3 px-3 py-2.5 rounded-xl bg-white/75 dark:bg-slate-900/60 text-sm focus:outline-none" />
+            <div class="sm:col-span-12 flex justify-end gap-2">
+              <button type="button" onclick="toggleAddClassForm()" class="px-4 py-2 rounded-xl text-xs font-semibold">Cancel</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Save Period</button>
+            </div>
+          </form>
+
+          <div id="schedule-list" class="space-y-3 flex-1 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Pomodoro Focus Timer Studio (5 Cols) -->
+        <div class="xl:col-span-5 liquid-glass rounded-3xl p-6 sm:p-8 min-h-[640px] flex flex-col items-center justify-between text-center cascade-item">
+          <div class="w-full">
+            <h2 class="text-2xl font-extrabold tracking-tight">Deep Focus Studio</h2>
+            <p id="timer-mode-label" class="text-sm text-slate-500 dark:text-slate-400 mt-1">25-Minute Study Sprint</p>
+          </div>
+
+          <!-- Progress Ring -->
+          <div class="relative w-64 h-64 flex items-center justify-center my-4">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 220 220">
+              <circle cx="110" cy="110" r="96" stroke="currentColor" stroke-width="10" fill="transparent" class="text-slate-300/40 dark:text-slate-700/50" />
+              <circle id="timer-progress-ring" cx="110" cy="110" r="96" stroke="currentColor" stroke-width="10" stroke-linecap="round" fill="transparent" stroke-dasharray="603.19" stroke-dashoffset="0" class="text-blue-600 dark:text-blue-400 transition-all duration-500" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="timer-display" class="text-5xl font-extrabold tracking-tight tabular-nums">25:00</span>
+              <span class="text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400 mt-2">Remaining</span>
+            </div>
+          </div>
+
+          <div class="w-full space-y-4">
+            <div class="flex justify-center gap-2">
+              <button onclick="setTimerPreset(25, '25-Minute Study Sprint')" class="px-3.5 py-2 rounded-xl liquid-subcard text-xs font-semibold">25m Focus</button>
+              <button onclick="setTimerPreset(45, '45-Minute Deep Session')" class="px-3.5 py-2 rounded-xl liquid-subcard text-xs font-semibold">45m Deep</button>
+              <button onclick="setTimerPreset(5, '5-Minute Brain Break')" class="px-3.5 py-2 rounded-xl liquid-subcard text-xs font-semibold">5m Break</button>
+            </div>
+            <div class="flex justify-center gap-3">
+              <button id="timer-toggle-btn" onclick="toggleFocusTimer()" class="px-7 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/25">
+                Start Session
+              </button>
+              <button onclick="resetFocusTimer()" class="px-5 py-3 rounded-2xl liquid-subcard text-sm font-semibold">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         4. COURSES & GPA CALCULATOR SECTION (ZERO PRE-FILLED COURSES)
+    ==================================================================== -->
+    <section id="section-courses" class="section-view space-y-6">
+      <div class="liquid-glass rounded-3xl p-6 sm:p-8 min-h-[640px] flex flex-col cascade-item">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">My Courses & GPA Calculator</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Type every course yourself. Automatically calculates unweighted & weighted GPA.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="liquid-subcard px-4 py-2 rounded-2xl text-xs font-bold">
+              Unweighted: <span id="gpa-unweighted-badge" class="text-blue-600 dark:text-blue-400 ml-1">—</span>
+            </div>
+            <div class="liquid-subcard px-4 py-2 rounded-2xl text-xs font-bold">
+              Weighted: <span id="gpa-weighted-badge" class="text-emerald-600 dark:text-emerald-400 ml-1">—</span>
+            </div>
+            <button onclick="clearAllCourses()" class="px-4 py-2 rounded-2xl liquid-subcard text-xs font-semibold text-rose-600 dark:text-rose-400">
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline Free-Type Course Creator -->
+        <form id="add-course-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-8 p-4 rounded-2xl liquid-subcard">
+          <input id="course-name-input" type="text" required autocomplete="off" placeholder="Type full course name..." class="sm:col-span-5 px-4 py-3 rounded-xl bg-white/75 dark:bg-slate-900/60 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="course-grade-input" type="number" min="0" max="115" step="0.1" autocomplete="off" placeholder="Grade % (optional)" class="sm:col-span-2 px-3.5 py-3 rounded-xl bg-white/75 dark:bg-slate-900/60 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="course-level-input" class="sm:col-span-2 px-3 py-3 rounded-xl bg-white/75 dark:bg-slate-900/60 text-sm focus:outline-none">
+            <option value="0">Regular (4.0)</option>
+            <option value="0.5">Honors (+0.5)</option>
+            <option value="1.0">AP / IB (+1.0)</option>
+          </select>
+          <select id="course-color-input" class="sm:col-span-2 px-3 py-3 rounded-xl bg-white/75 dark:bg-slate-900/60 text-sm focus:outline-none">
+            <option value="blue">Blue Accent</option>
+            <option value="emerald">Emerald Accent</option>
+            <option value="purple">Purple Accent</option>
+            <option value="amber">Amber Accent</option>
+            <option value="rose">Rose Accent</option>
+          </select>
+          <button type="submit" class="sm:col-span-1 px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-md">
+            +
+          </button>
+        </form>
+
+        <div id="courses-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 flex-1 content-start"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         5. INFINITE CAMPUS SMART PASTE SECTION
+    ==================================================================== -->
+    <section id="section-campus" class="section-view space-y-6">
+      <div class="liquid-glass rounded-3xl p-6 sm:p-8 min-h-[640px] flex flex-col cascade-item">
+        <div class="mb-6">
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Infinite Campus Smart Importer</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Highlight and copy text from your Infinite Campus Grades or Assignments tab and paste it below to extract courses, percentages, and tasks automatically.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1">
+          <div class="flex flex-col gap-3">
+            <textarea id="ic-raw-input" placeholder="Paste Infinite Campus text here (e.g., AP Chemistry 93.4% | Stoichiometry Lab Due Friday)..." class="w-full flex-1 min-h-[340px] p-4 rounded-2xl liquid-subcard text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+            <div class="flex gap-3">
+              <button onclick="parseInfiniteCampusText()" class="px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-md">
+                Parse & Preview
+              </button>
+              <button onclick="document.getElementById('ic-raw-input').value=''; icParsedItems=[]; renderIcPreview();" class="px-4 py-3 rounded-2xl liquid-subcard text-sm font-semibold">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="liquid-subcard rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <h3 class="text-base font-bold mb-3">Detected Items Preview</h3>
+              <div id="ic-preview-list" class="space-y-2.5 max-h-[360px] overflow-y-auto">
+                <p class="text-sm text-slate-500 dark:text-slate-400">No items parsed yet.</p>
+              </div>
+            </div>
+            <button onclick="commitInfiniteCampusImport()" class="mt-4 w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md">
+              Import Into My Planner
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       ADD TASK MODAL
+  ====================================================================== -->
+  <div id="task-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-slate-950/45 backdrop-blur-sm">
+    <div class="liquid-glass rounded-3xl p-6 sm:p-7 w-full max-w-md shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-xl font-extrabold">New Assignment</h3>
+        <button onclick="closeTaskModal()" class="p-2 rounded-xl liquid-subcard text-sm font-bold">✕</button>
+      </div>
+      <form id="modal-task-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5">Assignment Title</label>
+          <input id="modal-task-title" type="text" required autocomplete="off" placeholder="e.g. Chapter 7 Practice Problems" class="w-full px-4 py-3 rounded-2xl liquid-subcard text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5">Course Name</label>
+          <input id="modal-task-subject" type="text" required autocomplete="off" placeholder="Type course name..." class="w-full px-4 py-3 rounded-2xl liquid-subcard text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5">Due Date</label>
+            <input id="modal-task-due" type="text" autocomplete="off" placeholder="Tomorrow / Fri" class="w-full px-4 py-3 rounded-2xl liquid-subcard text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5">Priority</label>
+            <div id="modal-prio-group" class="relative flex items-center p-1 rounded-2xl liquid-subcard">
+              <div id="modal-prio-glider" class="prio-pill-glider absolute top-1 left-1 h-[calc(100%-8px)] rounded-xl bg-orange-500 shadow-md pointer-events-none"></div>
+              <button type="button" data-prio="Low" onclick="selectTaskPriority('modal', 'Low')" class="modal-prio-btn relative z-10 flex-1 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300">Low</button>
+              <button type="button" data-prio="Medium" onclick="selectTaskPriority('modal', 'Medium')" class="modal-prio-btn relative z-10 flex-1 py-2 rounded-xl text-xs font-bold text-white">Med</button>
+              <button type="button" data-prio="High" onclick="selectTaskPriority('modal', 'High')" class="modal-prio-btn relative z-10 flex-1 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300">High</button>
+            </div>
+            <input type="hidden" id="modal-task-priority" value="Medium" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/25">
+          Save Assignment
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       WALLPAPER STUDIO MODAL
+  ====================================================================== -->
+  <div id="wallpaper-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-slate-950/45 backdrop-blur-sm">
+    <div class="liquid-glass rounded-3xl p-6 sm:p-7 w-full max-w-lg shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h3 class="text-xl font-extrabold">Device Wallpaper Studio</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Saved privately on this device via IndexedDB.</p>
+        </div>
+        <button onclick="closeWallpaperModal()" class="p-2 rounded-xl liquid-subcard text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-5">
+        <label class="block cursor-pointer rounded-2xl border-2 border-dashed border-blue-500/40 p-6 text-center liquid-subcard hover:border-blue-500 transition">
+          <input type="file" accept="image/*" onchange="handleWallpaperFileUpload(event)" class="hidden" />
+          <p class="text-sm font-bold">Click to Upload Image or Press <span class="text-blue-600 dark:text-blue-400">Ctrl+V</span></p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Supports full-resolution screenshots & photos per device</p>
+        </label>
+
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider mb-2.5">Built-In Presets</p>
+          <div class="grid grid-cols-3 gap-3">
+            <button data-preset-btn="none" onclick="selectWallpaperPreset('none')" class="preset-wp-btn p-3 rounded-2xl liquid-subcard text-xs font-bold text-center">Pure White</button>
+            <button data-preset-btn="sapphire" onclick="selectWallpaperPreset('sapphire')" class="preset-wp-btn p-3 rounded-2xl liquid-subcard text-xs font-bold text-center">Abyssal Blue</button>
+            <button data-preset-btn="aurora" onclick="selectWallpaperPreset('aurora')" class="preset-wp-btn p-3 rounded-2xl liquid-subcard text-xs font-bold text-center">Aurora Prism</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1.5">
+            <span>Custom Photo Dimming</span>
+            <span id="bg-dim-label">5%</span>
+          </div>
+          <input id="bg-dim-slider" type="range" min="0" max="65" value="5" oninput="updateBgDimmer(this.value)" class="w-full accent-blue-600" />
+        </div>
+
+        <div class="pt-4 border-t border-slate-200/50 dark:border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider">Or Paste Image Link</p>
+            <span id="storage-status-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">Auto-Saving to Browser</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="wallpaper-url-input" type="url" autocomplete="off" placeholder="Right-click any image online → Copy image address..." class="flex-1 px-3.5 py-2.5 rounded-xl liquid-subcard text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" onclick="applyWallpaperFromUrl()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shrink-0">
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="lumina-toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div id="lumina-toast-text" class="liquid-glass px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-xl"></div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION LOGIC
+  ====================================================================== -->
+  <script>
+    (function () {
+      const SECTION_ORDER = ['overview', 'assignments', 'schedule', 'courses', 'campus'];
+      let currentSection = 'overview';
+      let activeDay = 'Mon';
+      let taskFilter = 'all';
+
+      /* -------------------------------------------------------------------
+         1. TOAST, CLOCK & CURSOR SPECULAR GLINT
+      ------------------------------------------------------------------- */
+      let toastTimeout = null;
+      window.showToast = function (msg) {
+        const el = document.getElementById('lumina-toast');
+        const txt = document.getElementById('lumina-toast-text');
+        if (!el || !txt) return;
+        txt.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-3');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-3');
+        }, 2400);
+      };
+
+      function updateLiveClock() {
+        const now = new Date();
+        const clockEl = document.getElementById('live-clock-badge');
+        const dateEl = document.getElementById('live-date-label');
+        if (clockEl) {
+          clockEl.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        }
+        if (dateEl) {
+          dateEl.textContent = now.toLocaleDateString('en-US', {
+            weekday: 'long',
+            month: 'short',
+            day: 'numeric',
+          });
+        }
+      }
+      setInterval(updateLiveClock, 15000);
+
+      document.addEventListener('mousemove', (e) => {
+        document.querySelectorAll('.liquid-glass').forEach((card) => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      /* -------------------------------------------------------------------
+         2. THEME & DEVICE-LOCAL WALLPAPER ENGINE (INDEXEDDB)
+      ------------------------------------------------------------------- */
+      window.toggleGlassTheme = function () {
+        const htmlEl = document.documentElement;
+        const isDark = htmlEl.classList.toggle('dark');
+        document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+        document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+        try {
+          localStorage.setItem('lumina_theme_mode', isDark ? 'dark' : 'light');
+        } catch (err) {}
+        showToast(isDark ? 'Dark Liquid Glass enabled' : 'Light Liquid Glass enabled');
+      };
+
+      const WALLPAPER_DB_NAME = 'lumina_device_media_db';
+      const WALLPAPER_STORE_NAME = 'wallpapers';
+
+      function openWallpaperDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+          const req = indexedDB.open(WALLPAPER_DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(WALLPAPER_STORE_NAME)) {
+              db.createObjectStore(WALLPAPER_STORE_NAME);
+            }
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function compressWallpaperImage(dataUrl) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxDim = 1920;
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const optimized = canvas.toDataURL('image/jpeg', 0.86);
+              resolve(optimized && optimized.length < dataUrl.length ? optimized : dataUrl);
+            } catch (err) {
+              resolve(dataUrl);
+            }
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        });
+      }
+
+      let currentCustomWallpaperData = null;
+
+      function isPersistentStorageAvailable() {
+        try {
+          const testKey = '__lumina_storage_test__';
+          localStorage.setItem(testKey, '1');
+          localStorage.removeItem(testKey);
+          return window.location.origin !== 'null' && !window.location.href.includes('googleusercontent.com');
+        } catch (err) {
+          return false;
+        }
+      }
+
+      async function saveDeviceWallpaperData(dataUrl) {
+        const optimizedUrl = await compressWallpaperImage(dataUrl);
+        currentCustomWallpaperData = optimizedUrl;
+        try {
+          const db = await openWallpaperDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(WALLPAPER_STORE_NAME, 'readwrite');
+            tx.objectStore(WALLPAPER_STORE_NAME).put(optimizedUrl, 'active_wallpaper');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {}
+        try {
+          localStorage.setItem('lumina_custom_bg', optimizedUrl);
+          localStorage.setItem('lumina_wallpaper_preset', 'custom');
+        } catch (e) {}
+        try {
+          window.name = 'LUMINA_WP::' + optimizedUrl;
+        } catch (e) {}
+      }
+
+      async function loadDeviceWallpaperData() {
+        try {
+          const db = await openWallpaperDB();
+          const data = await new Promise((resolve, reject) => {
+            const tx = db.transaction(WALLPAPER_STORE_NAME, 'readonly');
+            const req = tx.objectStore(WALLPAPER_STORE_NAME).get('active_wallpaper');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          if (data) return data;
+        } catch (err) {}
+        try {
+          const lsData = localStorage.getItem('lumina_custom_bg');
+          if (lsData) return lsData;
+        } catch (err) {}
+        try {
+          if (typeof window.name === 'string' && window.name.startsWith('LUMINA_WP::')) {
+            return window.name.slice('LUMINA_WP::'.length);
+          }
+        } catch (err) {}
+        return null;
+      }
+
+      async function clearDeviceWallpaperData() {
+        currentCustomWallpaperData = null;
+        try {
+          const db = await openWallpaperDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(WALLPAPER_STORE_NAME, 'readwrite');
+            tx.objectStore(WALLPAPER_STORE_NAME).delete('active_wallpaper');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {}
+        try {
+          localStorage.removeItem('lumina_custom_bg');
+        } catch (err) {}
+        try {
+          if (typeof window.name === 'string' && window.name.startsWith('LUMINA_WP::')) {
+            window.name = '';
+          }
+        } catch (err) {}
+      }
+
+      window.openWallpaperModal = function () {
+        const m = document.getElementById('wallpaper-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      };
+
+      window.closeWallpaperModal = function () {
+        const m = document.getElementById('wallpaper-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+
+      function highlightActivePreset(presetKey) {
+        document.querySelectorAll('.preset-wp-btn').forEach((btn) => {
+          const isMatch = btn.dataset.presetBtn === presetKey;
+          btn.classList.toggle('ring-2', isMatch);
+          btn.classList.toggle('ring-blue-500', isMatch);
+        });
+      }
+
+      window.selectWallpaperPreset = function (presetKey, silent = false) {
+        const htmlEl = document.documentElement;
+        const bgLayer = document.getElementById('custom-bg-layer');
+        const sapphireOrbs = document.getElementById('aurora-sapphire');
+        const prismOrbs = document.getElementById('aurora-prism');
+
+        bgLayer.classList.add('opacity-0');
+        bgLayer.style.backgroundImage = '';
+        sapphireOrbs.classList.add('hidden');
+        prismOrbs.classList.add('hidden');
+
+        if (presetKey === 'sapphire') {
+          htmlEl.setAttribute('data-wallpaper', 'sapphire');
+          sapphireOrbs.classList.remove('hidden');
+        } else if (presetKey === 'aurora') {
+          htmlEl.setAttribute('data-wallpaper', 'aurora');
+          prismOrbs.classList.remove('hidden');
+        } else {
+          htmlEl.removeAttribute('data-wallpaper');
+        }
+
+        highlightActivePreset(presetKey);
+        if (!silent) {
+          clearDeviceWallpaperData();
+          try {
+            localStorage.setItem('lumina_wallpaper_preset', presetKey);
+          } catch (err) {}
+          const names = {
+            none: 'Pure White Wallpaper',
+            sapphire: 'Abyssal Blue Wallpaper',
+            aurora: 'Aurora Prism Wallpaper',
+          };
+          showToast(`Applied ${names[presetKey] || 'Wallpaper'}`);
+        }
+      };
+
+      function applyCustomWallpaper(src, persist = true) {
+        if (!src) return;
+        currentCustomWallpaperData = src;
+        const htmlEl = document.documentElement;
+        const bgLayer = document.getElementById('custom-bg-layer');
+        const sapphireOrbs = document.getElementById('aurora-sapphire');
+        const prismOrbs = document.getElementById('aurora-prism');
+
+        htmlEl.setAttribute('data-wallpaper', 'custom');
+        sapphireOrbs.classList.add('hidden');
+        prismOrbs.classList.add('hidden');
+
+        bgLayer.style.backgroundImage = `url("${src}")`;
+        bgLayer.classList.remove('opacity-0');
+        highlightActivePreset('custom');
+
+        if (persist) {
+          saveDeviceWallpaperData(src);
+          try {
+            localStorage.setItem('lumina_wallpaper_preset', 'custom');
+          } catch (err) {}
+        }
+      }
+
+      window.updateBgDimmer = function (val) {
+        const dimmer = document.getElementById('custom-bg-dimmer');
+        const label = document.getElementById('bg-dim-label');
+        if (dimmer) dimmer.style.backgroundColor = `rgba(2, 6, 23, ${Number(val) / 100})`;
+        if (label) label.textContent = `${val}%`;
+        try {
+          localStorage.setItem('lumina_bg_dim', String(val));
+        } catch (err) {}
+      };
+
+      window.handleWallpaperFileUpload = function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          applyCustomWallpaper(reader.result, true);
+          showToast('Custom wallpaper saved to this device!');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.applyWallpaperFromUrl = function () {
+        const input = document.getElementById('wallpaper-url-input');
+        const url = ((input && input.value) || '').trim();
+        if (!url) {
+          showToast('Paste an image address first');
+          return;
+        }
+        applyCustomWallpaper(url, true);
+        input.value = '';
+        showToast('Wallpaper link saved to browser!');
+      };
+
+      /* Global Ctrl+V Paste Anywhere for Wallpaper */
+      document.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type.indexOf('image') !== -1) {
+            const blob = items[i].getAsFile();
+            if (!blob) continue;
+            const reader = new FileReader();
+            reader.onload = () => {
+              applyCustomWallpaper(reader.result, true);
+              showToast('Pasted wallpaper saved to browser!');
+            };
+            reader.readAsDataURL(blob);
+            e.preventDefault();
+            break;
+          }
+        }
+      });
+
+      /* -------------------------------------------------------------------
+         3. DIRECTIONAL SECTION NAVIGATION & GLIDING PILL
+      ------------------------------------------------------------------- */
+      function updateNavPill(sectionKey) {
+        const pill = document.getElementById('nav-pill-indicator');
+        const activeBtn = document.querySelector(`.nav-tab[data-section="${sectionKey}"]`);
+        if (!pill || !activeBtn || activeBtn.offsetWidth === 0) return;
+        pill.style.width = `${activeBtn.offsetWidth}px`;
+        pill.style.transform = `translateX(${activeBtn.offsetLeft - 6}px)`;
+      }
+
+      window.switchSection = function (targetSection) {
+        if (!SECTION_ORDER.includes(targetSection)) return;
+        const prevIdx = SECTION_ORDER.indexOf(currentSection);
+        const nextIdx = SECTION_ORDER.indexOf(targetSection);
+        const dirClass = nextIdx > prevIdx ? 'slide-from-right' : 'slide-from-left';
+
+        document.querySelectorAll('.section-view').forEach((sec) => {
+          sec.classList.remove('active', 'slide-from-right', 'slide-from-left');
+        });
+
+        const nextSec = document.getElementById(`section-${targetSection}`);
+        if (nextSec) {
+          void nextSec.offsetWidth;
+          nextSec.classList.add('active', dirClass);
+        }
+
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const isMatch = btn.dataset.section === targetSection;
+          btn.classList.toggle('font-semibold', isMatch);
+          btn.classList.toggle('text-slate-900', isMatch);
+          btn.classList.toggle('dark:text-white', isMatch);
+          btn.classList.toggle('font-medium', !isMatch);
+          btn.classList.toggle('text-slate-600', !isMatch);
+          btn.classList.toggle('dark:text-slate-300', !isMatch);
+        });
+
+        document.querySelectorAll('.mobile-tab').forEach((btn) => {
+          const isMatch = btn.dataset.mobileSection === targetSection;
+          btn.classList.toggle('bg-white', isMatch);
+          btn.classList.toggle('dark:bg-slate-800', isMatch);
+          btn.classList.toggle('shadow-sm', isMatch);
+          btn.classList.toggle('font-semibold', isMatch);
+        });
+
+        currentSection = targetSection;
+        updateNavPill(targetSection);
+        if (targetSection === 'assignments') {
+          requestAnimationFrame(() => updatePriorityGlider('quick'));
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      window.addEventListener('resize', () => {
+        updateNavPill(currentSection);
+        updatePriorityGlider('quick');
+        updatePriorityGlider('modal');
+      });
+
+      /* -------------------------------------------------------------------
+         4. STATE & LOCALSTORAGE PERSISTENCE (ZERO PRE-FILLED COURSES)
+      ------------------------------------------------------------------- */
+      let studentName = 'Student';
+      let courses = [];
+      let assignments = [];
+      let notes = [];
+      let weeklySchedules = { Mon: [], Tue: [], Wed: [], Thu: [], Fri: [] };
+      let focusLoggedMinutes = 0;
+      let focusSprintCount = 0;
+
+      try {
+        const snm = localStorage.getItem('lumina_student_name');
+        if (snm) studentName = snm;
+        const sc = localStorage.getItem('lumina_courses_v2');
+        if (sc) courses = JSON.parse(sc) || [];
+        const sa = localStorage.getItem('lumina_assignments_v2');
+        if (sa) assignments = JSON.parse(sa) || [];
+        const sn = localStorage.getItem('lumina_notes_v2');
+        if (sn) notes = JSON.parse(sn) || [];
+        const ss = localStorage.getItem('lumina_schedules_v2');
+        if (ss) Object.assign(weeklySchedules, JSON.parse(ss) || {});
+        const sf = localStorage.getItem('lumina_focus_mins');
+        if (sf) focusLoggedMinutes = Number(sf) || 0;
+        const sfc = localStorage.getItem('lumina_focus_sprints');
+        if (sfc) focusSprintCount = Number(sfc) || 0;
+      } catch (err) {}
+
+      function persistAll() {
+        try {
+          localStorage.setItem('lumina_student_name', studentName);
+          localStorage.setItem('lumina_courses_v2', JSON.stringify(courses));
+          localStorage.setItem('lumina_assignments_v2', JSON.stringify(assignments));
+          localStorage.setItem('lumina_notes_v2', JSON.stringify(notes));
+          localStorage.setItem('lumina_schedules_v2', JSON.stringify(weeklySchedules));
+          localStorage.setItem('lumina_focus_mins', String(focusLoggedMinutes));
+          localStorage.setItem('lumina_focus_sprints', String(focusSprintCount));
+        } catch (err) {}
+      }
+
+      window.editStudentName = function () {
+        const span = document.getElementById('student-name-display');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = studentName;
+        input.className = 'px-3 py-1 rounded-xl liquid-subcard text-2xl sm:text-3xl font-extrabold focus:outline-none focus:ring-2 focus:ring-blue-500 w-52';
+        span.replaceWith(input);
+        input.focus();
+        input.select();
+
+        const commit = () => {
+          studentName = input.value.trim() || 'Student';
+          persistAll();
+          const newSpan = document.createElement('span');
+          newSpan.id = 'student-name-display';
+          newSpan.onclick = window.editStudentName;
+          newSpan.title = 'Click to customize your name';
+          newSpan.className = 'underline decoration-blue-500/40 decoration-2 underline-offset-4 cursor-pointer hover:text-blue-600 dark:hover:text-blue-400';
+          newSpan.textContent = studentName;
+          input.replaceWith(newSpan);
+        };
+        input.addEventListener('blur', commit);
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') commit();
+        });
+      };
+
+      function ensureCourseExists(rawName) {
+        const clean = (rawName || '').trim();
+        if (!clean) return 'General';
+        const exists = courses.some((c) => c.name.toLowerCase() === clean.toLowerCase());
+        if (!exists) {
+          courses.push({ id: Date.now() + Math.random(), name: clean, grade: null, boost: 0, color: 'blue' });
+          persistAll();
+          renderCourses();
+        }
+        return clean;
+      }
+
+      function percentToBaseGpa(pct) {
+        if (pct >= 93) return 4.0;
+        if (pct >= 90) return 3.7;
+        if (pct >= 87) return 3.3;
+        if (pct >= 83) return 3.0;
+        if (pct >= 80) return 2.7;
+        if (pct >= 77) return 2.3;
+        if (pct >= 73) return 2.0;
+        if (pct >= 70) return 1.7;
+        if (pct >= 67) return 1.3;
+        if (pct >= 60) return 1.0;
+        return 0.0;
+      }
+
+      function percentToLetter(pct) {
+        if (pct >= 97) return 'A+';
+        if (pct >= 93) return 'A';
+        if (pct >= 90) return 'A-';
+        if (pct >= 87) return 'B+';
+        if (pct >= 83) return 'B';
+        if (pct >= 80) return 'B-';
+        if (pct >= 77) return 'C+';
+        if (pct >= 73) return 'C';
+        if (pct >= 70) return 'C-';
+        if (pct >= 67) return 'D+';
+        if (pct >= 60) return 'D';
+        return 'F';
+      }
+
+      /* -------------------------------------------------------------------
+         5. RENDERERS (KPIs, COURSES, ASSIGNMENTS, NOTES, SCHEDULE)
+      ------------------------------------------------------------------- */
+      function updateKPIs() {
+        const pendingCount = assignments.filter((a) => !a.completed).length;
+        const doneCount = assignments.filter((a) => a.completed).length;
+        document.getElementById('kpi-pending').textContent = pendingCount;
+        document.getElementById('kpi-completed-sub').textContent = `${doneCount} Completed`;
+
+        const graded = courses.filter((c) => c.grade !== null && c.grade !== '' && !isNaN(Number(c.grade)));
+        if (graded.length > 0) {
+          const unweighted = graded.reduce((sum, c) => sum + percentToBaseGpa(Number(c.grade)), 0) / graded.length;
+          const weighted =
+            graded.reduce((sum, c) => sum + percentToBaseGpa(Number(c.grade)) + (Number(c.boost) || 0), 0) /
+            graded.length;
+          document.getElementById('kpi-gpa').textContent = weighted.toFixed(2);
+          document.getElementById('kpi-avg-grade').textContent = `${courses.length} Courses`;
+          document.getElementById('gpa-unweighted-badge').textContent = unweighted.toFixed(2);
+          document.getElementById('gpa-weighted-badge').textContent = weighted.toFixed(2);
+        } else {
+          document.getElementById('kpi-gpa').textContent = '—';
+          document.getElementById('kpi-avg-grade').textContent = `${courses.length} Courses`;
+          document.getElementById('gpa-unweighted-badge').textContent = '—';
+          document.getElementById('gpa-weighted-badge').textContent = '—';
+        }
+
+        const todayList = weeklySchedules[activeDay] || [];
+        document.getElementById('kpi-classes').textContent = todayList.length;
+        document.getElementById('kpi-day-badge').textContent = activeDay;
+        document.getElementById('kpi-focus-mins').textContent = `${focusLoggedMinutes}m`;
+        document.getElementById('kpi-focus-sessions').textContent = `${focusSprintCount} Sprints`;
+
+        // Overview Previews
+        const taskPreview = document.getElementById('overview-tasks-preview');
+        const topTasks = assignments.filter((a) => !a.completed).slice(0, 3);
+        taskPreview.innerHTML = topTasks.length
+          ? topTasks
+              .map(
+                (t) => `
+              <div class="liquid-subcard hover-jump p-3.5 rounded-2xl flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-bold">${escapeHtml(t.title)}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(t.subject)} • ${escapeHtml(t.due || 'Upcoming')}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-blue-500/15 text-blue-600 dark:text-blue-300">${escapeHtml(t.priority)}</span>
+              </div>`
+              )
+              .join('')
+          : `<p class="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">No pending assignments. Add one anytime!</p>`;
+
+        const schedPreview = document.getElementById('overview-schedule-preview');
+        const nextClasses = todayList.slice(0, 3);
+        schedPreview.innerHTML = nextClasses.length
+          ? nextClasses
+              .map(
+                (c) => `
+              <div class="liquid-subcard hover-jump p-3.5 rounded-2xl flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-bold">${escapeHtml(c.subject)}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(c.note || 'Class Period')}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-900/10 dark:bg-white/10">${escapeHtml(c.time)}</span>
+              </div>`
+              )
+              .join('')
+          : `<p class="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">No classes added for ${activeDay} yet.</p>`;
+
+        const notesPreview = document.getElementById('overview-notes-preview');
+        const topNotes = notes.slice(0, 2);
+        notesPreview.innerHTML = topNotes.length
+          ? topNotes
+              .map(
+                (n) => `
+              <div class="liquid-subcard hover-jump p-3.5 rounded-2xl">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">${escapeHtml(n.tag)}</p>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">${escapeHtml(n.body || 'Empty note...')}</p>
+              </div>`
+              )
+              .join('')
+          : `<p class="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">No pinned notes yet.</p>`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* Courses */
+      function renderCourses() {
+        const grid = document.getElementById('courses-grid');
+        if (!courses.length) {
+          grid.innerHTML = `
+            <div class="col-span-full liquid-subcard rounded-3xl p-12 text-center">
+              <p class="text-base font-bold">No courses typed yet</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Type your full course names above to build your GPA & class list.</p>
+            </div>`;
+          updateKPIs();
+          return;
+        }
+
+        const badgeColors = {
+          blue: 'bg-blue-500/15 text-blue-600 dark:text-blue-300',
+          emerald: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300',
+          purple: 'bg-purple-500/15 text-purple-600 dark:text-purple-300',
+          amber: 'bg-amber-500/15 text-amber-600 dark:text-amber-300',
+          rose: 'bg-rose-500/15 text-rose-600 dark:text-rose-300',
+        };
+
+        grid.innerHTML = courses
+          .map((c, idx) => {
+            const hasGrade = c.grade !== null && c.grade !== '' && !isNaN(Number(c.grade));
+            const letter = hasGrade ? percentToLetter(Number(c.grade)) : '—';
+            const levelLabel = Number(c.boost) === 1 ? 'AP / IB' : Number(c.boost) === 0.5 ? 'Honors' : 'Regular';
+            return `
+          <div class="liquid-subcard hover-jump rounded-3xl p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="inline-block px-2.5 py-0.5 rounded-lg text-[11px] font-bold uppercase tracking-wider ${badgeColors[c.color] || badgeColors.blue}">${levelLabel}</span>
+                </div>
+                <h3 class="text-lg font-extrabold leading-snug">${escapeHtml(c.name)}</h3>
+              </div>
+              <button onclick="removeCourse(${idx})" class="w-7 h-7 rounded-xl bg-slate-900/5 dark:bg-white/10 text-xs font-bold hover:text-rose-500">×</button>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-slate-200/50 dark:border-white/10">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Current Score</span>
+              <div class="flex items-center gap-2">
+                <span class="text-base font-extrabold">${hasGrade ? `${c.grade}%` : '—'}</span>
+                ${hasGrade ? `<span class="px-2 py-0.5 rounded-lg text-xs font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">${letter}</span>` : ''}
+              </div>
+            </div>
+          </div>`;
+          })
+          .join('');
+        updateKPIs();
+      }
+
+      document.getElementById('add-course-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameInput = document.getElementById('course-name-input');
+        const gradeInput = document.getElementById('course-grade-input');
+        const levelInput = document.getElementById('course-level-input');
+        const colorInput = document.getElementById('course-color-input');
+        const name = nameInput.value.trim();
+        if (!name) return;
+
+        courses.push({
+          id: Date.now(),
+          name,
+          grade: gradeInput.value !== '' ? Number(gradeInput.value) : null,
+          boost: Number(levelInput.value) || 0,
+          color: colorInput.value,
+        });
+        persistAll();
+        nameInput.value = '';
+        gradeInput.value = '';
+        renderCourses();
+        showToast(`Added "${name}"`);
+      });
+
+      window.removeCourse = function (idx) {
+        courses.splice(idx, 1);
+        persistAll();
+        renderCourses();
+        showToast('Course removed');
+      };
+
+      window.clearAllCourses = function () {
+        courses = [];
+        persistAll();
+        renderCourses();
+        showToast('Cleared all courses');
+      };
+
+      /* Assignments */
+      window.setTaskFilter = function (f) {
+        taskFilter = f;
+        ['all', 'pending', 'completed'].forEach((key) => {
+          const btn = document.getElementById(`filter-${key}`);
+          const active = key === f;
+          btn.classList.toggle('bg-blue-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('liquid-subcard', !active);
+        });
+        renderAssignments();
+      };
+
+      function updatePriorityGlider(scope) {
+        const input = document.getElementById(`${scope}-task-priority`);
+        const glider = document.getElementById(`${scope}-prio-glider`);
+        if (!input || !glider) return;
+        const val = input.value || 'Medium';
+        const activeBtn = document.querySelector(`.${scope}-prio-btn[data-prio="${val}"]`);
+        if (!activeBtn || activeBtn.offsetWidth === 0) return;
+
+        const pad = scope === 'quick' ? 6 : 4;
+        glider.style.width = `${activeBtn.offsetWidth}px`;
+        glider.style.transform = `translateX(${activeBtn.offsetLeft - pad}px)`;
+
+        glider.classList.remove('bg-emerald-600', 'bg-orange-500', 'bg-rose-600', 'bg-slate-600', 'bg-blue-600');
+        if (val === 'Low') glider.classList.add('bg-emerald-600');
+        else if (val === 'High') glider.classList.add('bg-rose-600');
+        else glider.classList.add('bg-orange-500');
+
+        document.querySelectorAll(`.${scope}-prio-btn`).forEach((btn) => {
+          const isMatch = btn.dataset.prio === val;
+          btn.classList.toggle('text-white', isMatch);
+          btn.classList.toggle('text-slate-600', !isMatch);
+          btn.classList.toggle('dark:text-slate-300', !isMatch);
+        });
+      }
+
+      window.selectTaskPriority = function (scope, prio) {
+        const input = document.getElementById(`${scope}-task-priority`);
+        if (input) input.value = prio;
+        updatePriorityGlider(scope);
+      };
+
+      function renderAssignments() {
+        const list = document.getElementById('assignments-list');
+        const filtered = assignments.filter((t) => {
+          if (taskFilter === 'pending') return !t.completed;
+          if (taskFilter === 'completed') return t.completed;
+          return true;
+        });
+
+        if (!filtered.length) {
+          list.innerHTML = `<div class="liquid-subcard rounded-2xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">No assignments in this view yet.</div>`;
+          updateKPIs();
+          return;
+        }
+
+        const prioStyle = {
+          High: 'bg-rose-500/15 text-rose-600 dark:text-rose-300',
+          Medium: 'bg-orange-500/15 text-orange-600 dark:text-orange-300',
+          Low: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300',
+        };
+
+        list.innerHTML = filtered
+          .map(
+            (t) => `
+          <div class="liquid-subcard hover-jump rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <button onclick="toggleTask(${t.id})" class="w-6 h-6 rounded-lg border-2 flex items-center justify-center ${
+              t.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-400/60'
+            }">
+                ${t.completed ? '✓' : ''}
+              </button>
+              <div>
+                <p class="text-sm font-bold ${t.completed ? 'line-through opacity-55' : ''}">${escapeHtml(t.title)}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(t.subject)} • ${escapeHtml(t.due || 'Due Soon')}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-xl text-[11px] font-semibold ${prioStyle[t.priority] || prioStyle.Medium}">${escapeHtml(t.priority)}</span>
+              <button onclick="deleteTask(${t.id})" class="px-2.5 py-1 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10">Delete</button>
+            </div>
+          </div>`
+          )
+          .join('');
+        updateKPIs();
+      }
+
+      window.toggleTask = function (id) {
+        const t = assignments.find((item) => item.id === id);
+        if (!t) return;
+        t.completed = !t.completed;
+        persistAll();
+        renderAssignments();
+      };
+
+      window.deleteTask = function (id) {
+        assignments = assignments.filter((item) => item.id !== id);
+        persistAll();
+        renderAssignments();
+        showToast('Assignment deleted');
+      };
+
+      window.clearCompletedTasks = function () {
+        const before = assignments.length;
+        assignments = assignments.filter((item) => !item.completed);
+        if (assignments.length === before) {
+          showToast('No completed tasks to clear');
+          return;
+        }
+        persistAll();
+        renderAssignments();
+        showToast('Cleared completed tasks');
+      };
+
+      document.getElementById('quick-task-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const titleEl = document.getElementById('quick-task-title');
+        const subjEl = document.getElementById('quick-task-subject');
+        const dueEl = document.getElementById('quick-task-due');
+        const prioEl = document.getElementById('quick-task-priority');
+        const title = titleEl.value.trim();
+        if (!title) return;
+        const subject = subjEl.value.trim() ? ensureCourseExists(subjEl.value) : 'General';
+        const due = dueEl.value.trim() || 'Due Soon';
+        const priority = prioEl ? prioEl.value : 'Medium';
+
+        assignments.unshift({
+          id: Date.now(),
+          title,
+          subject,
+          due,
+          priority,
+          completed: false,
+        });
+        persistAll();
+        titleEl.value = '';
+        subjEl.value = '';
+        dueEl.value = '';
+        selectTaskPriority('quick', 'Medium');
+        renderAssignments();
+        showToast(`Added "${title}"`);
+      });
+
+      /* Task Modal */
+      window.openTaskModal = function () {
+        const m = document.getElementById('task-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        requestAnimationFrame(() => updatePriorityGlider('modal'));
+      };
+
+      window.closeTaskModal = function () {
+        const m = document.getElementById('task-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+
+      document.getElementById('modal-task-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('modal-task-title').value.trim();
+        const subject = ensureCourseExists(document.getElementById('modal-task-subject').value);
+        const due = document.getElementById('modal-task-due').value.trim() || 'Due Soon';
+        const priority = document.getElementById('modal-task-priority').value;
+        if (!title) return;
+
+        assignments.unshift({
+          id: Date.now(),
+          title,
+          subject,
+          due,
+          priority,
+          completed: false,
+        });
+        persistAll();
+        e.target.reset();
+        selectTaskPriority('modal', 'Medium');
+        closeTaskModal();
+        renderAssignments();
+        showToast(`Added "${title}"`);
+      });
+
+      /* Rich Notes & HW Blocks Scratchpad */
+      const NOTE_ACCENTS = [
+        { key: 'blue', dot: 'bg-blue-500', text: 'text-blue-600 dark:text-blue-400' },
+        { key: 'emerald', dot: 'bg-emerald-500', text: 'text-emerald-600 dark:text-emerald-400' },
+        { key: 'amber', dot: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400' },
+        { key: 'purple', dot: 'bg-purple-500', text: 'text-purple-600 dark:text-purple-400' },
+      ];
+
+      function renderNotes() {
+        const board = document.getElementById('notes-board');
+        if (!notes.length) {
+          board.innerHTML = `<div class="liquid-subcard rounded-2xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">Click "+ New Note" to create a quick homework reminder or formula block.</div>`;
+          updateKPIs();
+          return;
+        }
+
+        board.innerHTML = notes
+          .map((n) => {
+            const accent = NOTE_ACCENTS.find((a) => a.key === n.accent) || NOTE_ACCENTS[0];
+            return `
+          <div class="liquid-subcard hover-jump rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-1">
+                <button onclick="cycleNoteAccent(${n.id})" title="Switch note color" class="w-3 h-3 rounded-full ${accent.dot} shrink-0"></button>
+                <input type="text" autocomplete="off" value="${escapeHtml(n.tag)}" onchange="updateNoteTag(${n.id}, this.value)" placeholder="Course / Tag..." class="text-xs font-extrabold uppercase tracking-wider bg-transparent focus:outline-none ${accent.text} w-full" />
+              </div>
+              <button onclick="deleteNoteBlock(${n.id})" class="text-xs font-bold text-slate-400 hover:text-rose-500">✕</button>
+            </div>
+            <textarea rows="3" oninput="updateNoteBody(${n.id}, this.value)" placeholder="Write homework reminders, formulas, or study notes..." class="w-full bg-transparent text-sm focus:outline-none resize-none">${escapeHtml(n.body)}</textarea>
+          </div>`;
+          })
+          .join('');
+        updateKPIs();
+      }
+
+      window.addNoteBlock = function () {
+        notes.unshift({ id: Date.now(), tag: 'HW Reminder', body: '', accent: 'blue' });
+        persistAll();
+        renderNotes();
+      };
+
+      window.cycleNoteAccent = function (id) {
+        const n = notes.find((item) => item.id === id);
+        if (!n) return;
+        const idx = NOTE_ACCENTS.findIndex((a) => a.key === n.accent);
+        n.accent = NOTE_ACCENTS[(idx + 1) % NOTE_ACCENTS.length].key;
+        persistAll();
+        renderNotes();
+      };
+
+      window.updateNoteTag = function (id, val) {
+        const n = notes.find((item) => item.id === id);
+        if (n) {
+          n.tag = val;
+          persistAll();
+          updateKPIs();
+        }
+      };
+
+      window.updateNoteBody = function (id, val) {
+        const n = notes.find((item) => item.id === id);
+        if (n) {
+          n.body = val;
+          persistAll();
+          updateKPIs();
+        }
+      };
+
+      window.deleteNoteBlock = function (id) {
+        notes = notes.filter((item) => item.id !== id);
+        persistAll();
+        renderNotes();
+      };
+
+      /* Schedule */
+      window.selectScheduleDay = function (day) {
+        activeDay = day;
+        document.querySelectorAll('.day-tab').forEach((btn) => {
+          const isMatch = btn.dataset.day === day;
+          btn.classList.toggle('bg-blue-600', isMatch);
+          btn.classList.toggle('text-white', isMatch);
+          btn.classList.toggle('font-bold', isMatch);
+          btn.classList.toggle('liquid-subcard', !isMatch);
+        });
+        renderSchedule();
+      };
+
+      window.toggleAddClassForm = function () {
+        document.getElementById('add-class-form').classList.toggle('hidden');
+      };
+
+      function renderSchedule() {
+        const list = document.getElementById('schedule-list');
+        const items = weeklySchedules[activeDay] || [];
+        if (!items.length) {
+          list.innerHTML = `<div class="liquid-subcard rounded-2xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">No periods scheduled for ${activeDay} yet.</div>`;
+          updateKPIs();
+          return;
+        }
+
+        list.innerHTML = items
+          .map(
+            (c, idx) => `
+          <div class="liquid-subcard hover-jump rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <span class="px-3 py-1.5 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-300 text-xs font-bold">${escapeHtml(c.period || `P${idx + 1}`)} • ${escapeHtml(c.time)}</span>
+              <div>
+                <p class="text-sm font-bold">${escapeHtml(c.subject)}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(c.note || 'Class Period')}</p>
+              </div>
+            </div>
+            <button onclick="removeClassItem(${idx})" class="text-xs font-bold text-rose-500 hover:underline">Remove</button>
+          </div>`
+          )
+          .join('');
+        updateKPIs();
+      }
+
+      window.removeClassItem = function (idx) {
+        weeklySchedules[activeDay].splice(idx, 1);
+        persistAll();
+        renderSchedule();
+        showToast('Period removed');
+      };
+
+      document.getElementById('add-class-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const period = document.getElementById('new-class-period').value.trim();
+        const time = document.getElementById('new-class-time').value.trim();
+        const subject = ensureCourseExists(document.getElementById('new-class-subject').value);
+        const note = document.getElementById('new-class-note').value.trim();
+        if (!time) return;
+
+        weeklySchedules[activeDay].push({ period, time, subject, note });
+        persistAll();
+        e.target.reset();
+        document.getElementById('add-class-form').classList.add('hidden');
+        renderSchedule();
+        showToast(`Added ${subject} to ${activeDay}`);
+      });
+
+      /* -------------------------------------------------------------------
+         6. POMODORO FOCUS TIMER
+      ------------------------------------------------------------------- */
+      let timerDuration = 25 * 60;
+      let timerRemaining = timerDuration;
+      let timerInterval = null;
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 96;
+
+      function updateTimerUI() {
+        const mins = Math.floor(timerRemaining / 60);
+        const secs = timerRemaining % 60;
+        document.getElementById('timer-display').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        const ring = document.getElementById('timer-progress-ring');
+        if (ring) {
+          const offset = RING_CIRCUMFERENCE * (1 - timerRemaining / timerDuration);
+          ring.style.strokeDashoffset = offset;
+        }
+      }
+
+      window.setTimerPreset = function (mins, label) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerDuration = mins * 60;
+        timerRemaining = timerDuration;
+        document.getElementById('timer-mode-label').textContent = label;
+        document.getElementById('timer-toggle-btn').textContent = 'Start Session';
+        updateTimerUI();
+      };
+
+      window.toggleFocusTimer = function () {
+        const btn = document.getElementById('timer-toggle-btn');
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          btn.textContent = 'Resume Session';
+          return;
+        }
+
+        btn.textContent = 'Pause Session';
+        timerInterval = setInterval(() => {
+          if (timerRemaining > 0) {
+            timerRemaining--;
+            if (timerRemaining % 60 === 0) {
+              focusLoggedMinutes++;
+              persistAll();
+              updateKPIs();
+            }
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            focusSprintCount++;
+            persistAll();
+            updateKPIs();
+            btn.textContent = 'Start Session';
+            showToast('Focus sprint complete!');
+          }
+        }, 1000);
+      };
+
+      window.resetFocusTimer = function () {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerRemaining = timerDuration;
+        document.getElementById('timer-toggle-btn').textContent = 'Start Session';
+        updateTimerUI();
+      };
+
+      /* -------------------------------------------------------------------
+         7. INFINITE CAMPUS PARSER
+      ------------------------------------------------------------------- */
+      window.icParsedItems = [];
+
+      window.parseInfiniteCampusText = function () {
+        const raw = document.getElementById('ic-raw-input').value.trim();
+        if (!raw) {
+          showToast('Paste Infinite Campus text first');
+          return;
+        }
+        const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        window.icParsedItems = lines.map((line) => {
+          const pctMatch = line.match(/(\d{1,3}(?:\.\d+)?)\s*%/);
+          if (pctMatch) {
+            const name = line.replace(pctMatch[0], '').replace(/[-:|]+$/, '').trim() || 'Imported Course';
+            const boost = /\b(ap|ib)\b/i.test(name) ? 1.0 : /\bhonors?\b/i.test(name) ? 0.5 : 0;
+            return { type: 'course', name, grade: Number(pctMatch[1]), boost };
+          }
+          return { type: 'task', title: line, subject: 'Imported' };
+        });
+        renderIcPreview();
+      };
+
+      window.renderIcPreview = function () {
+        const container = document.getElementById('ic-preview-list');
+        if (!window.icParsedItems.length) {
+          container.innerHTML = `<p class="text-sm text-slate-500 dark:text-slate-400">No items parsed yet.</p>`;
+          return;
+        }
+        container.innerHTML = window.icParsedItems
+          .map((item) =>
+            item.type === 'course'
+              ? `<div class="p-3 rounded-xl bg-white/60 dark:bg-slate-900/60 flex justify-between text-xs font-semibold"><span>Course: ${escapeHtml(item.name)}</span><span class="text-emerald-600">${item.grade}%</span></div>`
+              : `<div class="p-3 rounded-xl bg-white/60 dark:bg-slate-900/60 flex justify-between text-xs font-semibold"><span>Task: ${escapeHtml(item.title)}</span><span class="text-blue-600">To Do</span></div>`
+          )
+          .join('');
+      };
+
+      window.commitInfiniteCampusImport = function () {
+        if (!window.icParsedItems.length) return;
+        let count = 0;
+        window.icParsedItems.forEach((item) => {
+          if (item.type === 'course') {
+            courses.push({
+              id: Date.now() + Math.random(),
+              name: item.name,
+              grade: item.grade,
+              boost: item.boost || 0,
+              color: 'emerald',
+            });
+            count++;
+          } else {
+            assignments.unshift({
+              id: Date.now() + Math.random(),
+              title: item.title,
+              subject: item.subject,
+              due: 'Imported',
+              priority: 'Medium',
+              completed: false,
+            });
+            count++;
+          }
+        });
+        window.icParsedItems = [];
+        renderIcPreview();
+        persistAll();
+        renderCourses();
+        renderAssignments();
+        showToast(`Imported ${count} items!`);
+      };
+
+      /* -------------------------------------------------------------------
+         8. BOOT INITIALIZATION (100% AUTOMATIC BROWSER STORAGE)
+      ------------------------------------------------------------------- */
+      (async function init() {
+        if (navigator.storage && navigator.storage.persist) {
+          try {
+            await navigator.storage.persist();
+          } catch (e) {}
+        }
+
+        const statusBadge = document.getElementById('storage-status-badge');
+        if (statusBadge) {
+          const ok = isPersistentStorageAvailable();
+          statusBadge.textContent = ok ? 'Auto-Saving to Browser' : 'Embed Mode (Host on GitHub Pages)';
+        }
+
+        document.getElementById('student-name-display').textContent = studentName;
+        updateLiveClock();
+
+        const dayMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const todayCode = dayMap[new Date().getDay()];
+        if (weeklySchedules[todayCode]) {
+          activeDay = todayCode;
+        }
+
+        try {
+          const savedTheme = localStorage.getItem('lumina_theme_mode');
+          const htmlEl = document.documentElement;
+          const isDark = savedTheme === 'dark';
+          htmlEl.classList.toggle('dark', isDark);
+          document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+          document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+
+          const savedDim = localStorage.getItem('lumina_bg_dim');
+          if (savedDim !== null) {
+            document.getElementById('bg-dim-slider').value = savedDim;
+            updateBgDimmer(savedDim);
+          }
+
+          const savedPreset = localStorage.getItem('lumina_wallpaper_preset');
+          if (savedPreset === 'sapphire' || savedPreset === 'aurora') {
+            selectWallpaperPreset(savedPreset, true);
+          } else {
+            const savedBg = (await loadDeviceWallpaperData()) || currentCustomWallpaperData;
+            if (savedBg) {
+              applyCustomWallpaper(savedBg, false);
+            } else {
+              selectWallpaperPreset('none', true);
+            }
+          }
+        } catch (err) {
+          const fallbackBg = (await loadDeviceWallpaperData()) || currentCustomWallpaperData;
+          if (fallbackBg) {
+            applyCustomWallpaper(fallbackBg, false);
+          } else {
+            selectWallpaperPreset('none', true);
+          }
+        }
+
+        selectScheduleDay(activeDay);
+        renderCourses();
+        renderAssignments();
+        renderNotes();
+        updateTimerUI();
+        setTimeout(() => {
+          updateNavPill('overview');
+          updatePriorityGlider('quick');
+        }, 50);
+      })();
+    })();
+  </script>
+</body>
+</html>
